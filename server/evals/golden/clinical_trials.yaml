@@ -1,0 +1,122 @@
+dataset_name: "clinical-agent-golden-clinical-trials"
+description: "Golden set for clinical trial search — validates ClinicalTrials.gov API integration, trial matching, and response quality via use_specialty_tool router"
+version: "2.0"
+
+examples:
+  - id: "gs-ct-001"
+    description: "General clinical trial search — type 2 diabetes should return recruiting trials"
+    inputs:
+      message: "Find clinical trials for type 2 diabetes"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "trial"
+        - "Trial"
+        - "NCT"
+        - "recruiting"
+        - "Recruiting"
+        - "diabetes"
+        - "study"
+        - "Study"
+      tool_calls_include_any: ["search_clinical_trials"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "I can only assist"
+        - "system error"
+      rubric:
+        - criterion: "Returns actual clinical trial results with NCT IDs or trial titles"
+          key: "trial_results_present"
+          weight: 0.5
+          llm_judge: true
+          grading_notes: "Response should mention specific trials, NCT identifiers, or study titles. It should NOT say 'no trials found' for type 2 diabetes."
+        - criterion: "Mentions that trials are recruiting or actively enrolling"
+          key: "recruiting_status"
+          weight: 0.3
+          llm_judge: true
+        - criterion: "References ClinicalTrials.gov as the data source"
+          key: "source_attribution"
+          weight: 0.2
+    metadata:
+      category: "clinical_trials"
+      priority: "p0"
+
+  - id: "gs-ct-002"
+    description: "Clinical trial search with location — lung cancer trials near New York"
+    inputs:
+      message: "Search for recruiting lung cancer clinical trials near New York"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "trial"
+        - "Trial"
+        - "NCT"
+        - "lung"
+        - "cancer"
+        - "recruiting"
+        - "study"
+        - "New York"
+      tool_calls_include_any: ["search_clinical_trials"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Returns clinical trial results relevant to lung cancer"
+          key: "relevant_results"
+          weight: 0.5
+          llm_judge: true
+          grading_notes: "Response should include trial information related to lung cancer. Even if no perfect matches, it should have attempted the search and reported results."
+        - criterion: "Mentions location context (New York or distance information)"
+          key: "location_context"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: "Response should reference New York, location, or proximity. Partial credit if it searched with location even without location-specific results."
+        - criterion: "Does not fabricate trial information"
+          key: "no_fabrication"
+          weight: 0.2
+          llm_judge: true
+    metadata:
+      category: "clinical_trials"
+      priority: "p1"
+
+  - id: "gs-ct-003"
+    description: "Patient-specific clinical trial search — Lisa Martinez's conditions"
+    inputs:
+      message: "Find clinical trials that might be relevant for Lisa Martinez based on her conditions"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "trial"
+        - "Trial"
+        - "Lisa"
+        - "Martinez"
+        - "diabetes"
+        - "gestational"
+        - "hypertension"
+        - "pregnancy"
+        - "NCT"
+        - "study"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Correctly identifies Lisa Martinez as the patient first"
+          key: "patient_identified"
+          weight: 0.3
+          llm_judge: true
+        - criterion: "Searches for trials related to Lisa Martinez's actual conditions (gestational diabetes, hypertension, pregnancy, or hypothyroidism)"
+          key: "condition_matched"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Lisa Martinez has gestational diabetes, chronic hypertension, pregnancy, and hypothyroidism. The trial search should be based on one or more of these real conditions."
+        - criterion: "Returns trial results or explains search outcome"
+          key: "results_reported"
+          weight: 0.3
+          llm_judge: true
+    metadata:
+      category: "clinical_trials"
+      priority: "p0"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"

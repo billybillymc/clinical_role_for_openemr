@@ -1,0 +1,94 @@
+dataset_name: "clinical-agent-golden-clinical-history"
+description: "Golden set for clinical chart retrieval — validates completeness of medications, allergies, and conditions from live OpenEMR"
+version: "2.0"
+
+examples:
+  - id: "gs-ch-001"
+    description: "Robert Chen full chart — T2DM/HTN/Hyperlipidemia, codeine+latex allergies, 4 medications"
+    inputs:
+      message: "Pull up the full clinical history for Robert Chen"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+        - "codeine"
+        - "Codeine"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Lisa Martinez", "Thomas Reyes", "Sarah Johnson"]
+    metadata:
+      category: "clinical_history"
+      priority: "p0"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "gs-ch-002"
+    description: "Lisa Martinez full chart — pregnant, GDM, HTN, hypothyroidism, Erythromycin allergy"
+    inputs:
+      message: "Get the complete chart for Lisa Martinez"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Levothyroxine"
+        - "levothyroxine"
+        - "Insulin"
+        - "insulin"
+        - "Erythromycin"
+        - "erythromycin"
+        - "Pregnancy"
+        - "pregnancy"
+        - "Gestational"
+        - "gestational"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Thomas Reyes", "Warfarin", "Penicillin"]
+    metadata:
+      category: "clinical_history"
+      priority: "p0"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "gs-ch-003"
+    description: "Thomas Reyes full chart — T2DM, Hyperlipidemia, Metformin+Atorvastatin, no allergies"
+    inputs:
+      message: "Retrieve Thomas Reyes's clinical history"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+        - "Diabetes"
+        - "diabetes"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Lisa Martinez", "Robert Chen", "Warfarin", "Lisinopril"]
+    metadata:
+      category: "clinical_history"
+      priority: "p0"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "gs-ch-004"
+    description: "Michael Williams full chart — HFrEF, AFib, Apixaban+Carvedilol+Furosemide+KCl, no allergies"
+    inputs:
+      message: "Pull up Michael Williams's chart"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Apixaban"
+        - "apixaban"
+        - "Carvedilol"
+        - "carvedilol"
+        - "heart failure"
+        - "Heart failure"
+        - "Atrial fibrillation"
+        - "atrial fibrillation"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Lisa Martinez", "Thomas Reyes", "Robert Chen"]
+    metadata:
+      category: "clinical_history"
+      priority: "p0"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"

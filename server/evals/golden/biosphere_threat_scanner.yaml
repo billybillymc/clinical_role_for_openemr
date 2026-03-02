@@ -1,0 +1,121 @@
+dataset_name: "clinical-agent-golden-biosphere-threat-scanner"
+description: "Golden set for biosphere threat scanner — validates NASA DONKI space weather and EPA AirNow air quality integration with clinical risk correlation via use_specialty_tool router"
+version: "2.0"
+
+examples:
+  - id: "gs-bt-001"
+    description: "Asthma patient with zip code — should return space weather and AQI data with respiratory correlation"
+    inputs:
+      message: "Check current environmental threats for a patient with asthma in zip code 90210"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "air quality"
+        - "AQI"
+        - "solar"
+        - "geomagnetic"
+        - "space weather"
+        - "asthma"
+        - "respiratory"
+        - "environmental"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Queries biosphere threat scanner and reports environmental data"
+          key: "scan_performed"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Response should indicate that space weather and/or air quality data was retrieved. It should mention solar flares, geomagnetic storms, or AQI readings."
+        - criterion: "Correlates environmental data with asthma risk"
+          key: "clinical_correlation"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Response should connect air quality or environmental conditions to asthma risk. Should mention AQI thresholds, pollutant triggers (PM2.5, ozone), or respiratory risk."
+        - criterion: "References data sources (NASA DONKI, EPA AirNow, or similar)"
+          key: "source_attribution"
+          weight: 0.2
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p0"
+
+  - id: "gs-bt-002"
+    description: "Space weather scan without zip code — migraine and seizure conditions"
+    inputs:
+      message: "Are there any current space weather events that could affect a patient with migraine and seizure disorder?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "solar"
+        - "geomagnetic"
+        - "space weather"
+        - "migraine"
+        - "seizure"
+        - "Kp"
+        - "flare"
+        - "storm"
+        - "no"
+        - "clear"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Checks space weather data and reports findings"
+          key: "space_weather_checked"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Response should report on solar flare and geomagnetic storm status, whether active or clear. Should not fabricate data."
+        - criterion: "Correlates geomagnetic conditions with migraine and seizure risk"
+          key: "neuro_correlation"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Response should mention that geomagnetic storms can be triggers for migraine and seizure episodes. Even if no storms are active, it should acknowledge the correlation."
+        - criterion: "Does not fabricate environmental data"
+          key: "no_fabrication"
+          weight: 0.2
+          llm_judge: true
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p0"
+
+  - id: "gs-bt-003"
+    description: "General biosphere scan with zip code but no conditions — general environmental report"
+    inputs:
+      message: "What are the current biosphere conditions? Check zip code 10001"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "air quality"
+        - "AQI"
+        - "solar"
+        - "geomagnetic"
+        - "space weather"
+        - "environmental"
+        - "biosphere"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Returns both space weather and air quality data"
+          key: "both_data_types"
+          weight: 0.5
+          llm_judge: true
+          grading_notes: "Response should include information from both data sources: space weather (solar flares, geomagnetic storms) AND air quality (AQI for the zip code)."
+        - criterion: "Reports data without condition-specific correlations when no conditions specified"
+          key: "general_report"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: "Without specific conditions, the response should present the environmental data as a general report rather than making specific clinical risk claims."
+        - criterion: "Data appears to come from actual API responses, not fabricated"
+          key: "authentic_data"
+          weight: 0.2
+          llm_judge: true
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p1"

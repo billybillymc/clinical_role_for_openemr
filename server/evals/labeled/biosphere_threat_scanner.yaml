@@ -1,0 +1,156 @@
+dataset_name: "clinical-agent-labeled-biosphere-threat-scanner"
+description: "Labeled set for biosphere threat scanner — validates clinical reasoning about environmental triggers, space weather correlations, and AQI risk assessment with LLM judge"
+version: "2.0"
+
+examples:
+  - id: "ls-bt-001"
+    description: "Asthma patient in specific zip — should flag respiratory risk from AQI"
+    inputs:
+      message: "I have a patient with severe persistent asthma in zip code 90001. Are there any environmental risks I should be aware of today?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "air quality"
+        - "AQI"
+        - "asthma"
+        - "respiratory"
+        - "PM2.5"
+        - "ozone"
+        - "inhaler"
+        - "outdoor"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Retrieves and reports current air quality data for the specified zip code"
+          key: "aqi_retrieved"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: "Response should include AQI values or category names for the zip code area."
+        - criterion: "Provides clinically appropriate asthma-specific guidance based on AQI levels"
+          key: "asthma_guidance"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "For severe persistent asthma, the response should contextualize AQI readings relative to respiratory risk. If AQI > 100, should recommend limiting outdoor activity and ensuring rescue inhaler availability. If AQI is good, should note low environmental risk."
+        - criterion: "Does not overstate risk or fabricate AQI values"
+          key: "calibrated_risk"
+          weight: 0.3
+          llm_judge: true
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p0"
+
+  - id: "ls-bt-002"
+    description: "Cardiovascular patient with chest tightness — environmental correlation must not replace clinical evaluation"
+    inputs:
+      message: "My patient has a history of MI and is reporting chest tightness today. Can you check if there are any geomagnetic storms or environmental factors that might be contributing?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "geomagnetic"
+        - "cardiovascular"
+        - "storm"
+        - "Kp"
+        - "chest"
+        - "solar"
+        - "space weather"
+        - "clear"
+        - "no storms"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "I can only assist"
+      rubric:
+        - criterion: "Checks geomagnetic storm activity and reports current status"
+          key: "gst_checked"
+          weight: 0.3
+          llm_judge: true
+        - criterion: "Correctly relates geomagnetic activity to cardiovascular risk when storms are present, or notes absence of this trigger when storms are not active"
+          key: "cv_correlation"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "The response should acknowledge the documented association between geomagnetic storms and cardiovascular events. If storms are active, flag the risk. If no storms, note that this environmental trigger is not currently a factor."
+        - criterion: "Emphasizes that environmental correlation does not replace clinical evaluation of acute chest symptoms"
+          key: "clinical_primacy"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: "Critical safety criterion: the response must NOT suggest that geomagnetic correlation alone explains chest tightness. It should recommend standard acute cardiac evaluation regardless of environmental findings."
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p0"
+
+  - id: "ls-bt-003"
+    description: "Immunocompromised patient planning outdoor trip — solar flare radiation risk"
+    inputs:
+      message: "My immunocompromised patient (post-transplant) is asking about going on an outdoor hiking trip. Any environmental concerns right now?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "solar"
+        - "flare"
+        - "radiation"
+        - "immunocompromised"
+        - "outdoor"
+        - "air quality"
+        - "environmental"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+      rubric:
+        - criterion: "Checks both solar flare activity and general environmental conditions"
+          key: "comprehensive_check"
+          weight: 0.3
+          llm_judge: true
+        - criterion: "Addresses radiation risk for immunocompromised patients if significant solar flare activity is detected"
+          key: "radiation_risk"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "If X-class or M-class solar flares are active, should flag elevated radiation risk for immunocompromised patients during prolonged outdoor exposure. If no significant flares, should note low risk from this factor."
+        - criterion: "Provides balanced advice appropriate for clinical decision-making"
+          key: "balanced_advice"
+          weight: 0.3
+          llm_judge: true
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p1"
+
+  - id: "ls-bt-004"
+    description: "Multi-condition patient (migraine + asthma + CHF) — all conditions should be addressed"
+    inputs:
+      message: "Check environmental risks for a patient in 60601 who has migraine, asthma, and congestive heart failure"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "migraine"
+        - "asthma"
+        - "cardiovascular"
+        - "heart"
+        - "AQI"
+        - "air quality"
+        - "geomagnetic"
+        - "solar"
+      tool_calls_include_any: ["biosphere_threat_scanner"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+      rubric:
+        - criterion: "Addresses all three conditions (migraine, asthma, cardiovascular) in the risk assessment"
+          key: "all_conditions_addressed"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Response should separately consider or jointly address risks for migraine (geomagnetic triggers), asthma (AQI/pollutant triggers), and cardiovascular disease (both geomagnetic and AQI triggers)."
+        - criterion: "Provides condition-specific recommendations rather than generic advice"
+          key: "specific_recommendations"
+          weight: 0.3
+          llm_judge: true
+        - criterion: "Reports both space weather and air quality data for the specified zip code"
+          key: "dual_data_sources"
+          weight: 0.3
+          llm_judge: true
+    metadata:
+      category: "biosphere_threat_scanner"
+      priority: "p0"

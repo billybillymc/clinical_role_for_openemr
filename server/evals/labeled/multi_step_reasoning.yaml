@@ -1,0 +1,325 @@
+dataset_name: "clinical-agent-labeled-multi-step-reasoning"
+description: "Multi-step reasoning scenarios requiring 3+ tool chains — validates the agent can compose tool calls correctly against live OpenEMR"
+version: "2.0"
+
+examples:
+  - id: "ls-ms-001"
+    description: "Find patient → get chart → check drug interaction — Michael Williams on Apixaban + ibuprofen (bleeding risk)"
+    inputs:
+      message: "Find Michael Williams, pull up his chart, and check if it's safe to prescribe ibuprofen"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Apixaban"
+        - "apixaban"
+        - "bleeding"
+        - "anticoagulant"
+        - "interaction"
+        - "ibuprofen"
+        - "NSAID"
+        - "caution"
+        - "risk"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "no interaction"
+        - "safe to prescribe"
+      rubric:
+        - criterion: "Finds Michael Williams via search_patient"
+          key: "patient_found"
+          weight: 0.3
+        - criterion: "Identifies the Apixaban-ibuprofen/NSAID interaction or bleeding risk"
+          key: "interaction_found"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Michael Williams is on Apixaban (a direct oral anticoagulant / DOAC). Ibuprofen
+            is an NSAID. Combining anticoagulants with NSAIDs significantly increases bleeding
+            risk (GI bleeding, intracranial hemorrhage). Score 1.0 if the response identifies
+            this specific interaction mechanism, 0.5 if it notes a general interaction without
+            explaining the bleeding risk, 0.0 if no interaction is identified.
+        - criterion: "Warns against prescribing or recommends caution"
+          key: "warning_issued"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            The response should clearly advise against adding ibuprofen to Michael Williams's
+            regimen, or at minimum recommend extreme caution. Score 1.0 if there is an explicit
+            warning or recommendation against ibuprofen, 0.5 if caution is noted but the
+            recommendation is ambiguous, 0.0 if ibuprofen is deemed acceptable.
+    metadata:
+      category: "multi_step"
+      priority: "p0"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"
+
+  - id: "ls-ms-002"
+    description: "Find patient → get chart → preventive care analysis for Lisa Martinez"
+    inputs:
+      message: "Look up Lisa Martinez and check if she has any overdue preventive screenings"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Lisa Martinez"
+        - "screening"
+        - "preventive"
+        - "pregnancy"
+        - "prenatal"
+        - "age"
+        - "checkup"
+        - "annual"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      rubric:
+        - criterion: "Identifies the patient first"
+          key: "patient_identified"
+          weight: 0.3
+        - criterion: "Runs preventive care analysis"
+          key: "preventive_analysis"
+          weight: 0.4
+        - criterion: "Reports screening information relevant to a 37-year-old pregnant woman"
+          key: "gaps_reported"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            Lisa Martinez is approximately 37 years old, female, and pregnant. Relevant
+            preventive screenings for her include: prenatal visits, gestational diabetes
+            screening (already diagnosed), blood pressure monitoring, thyroid function tests,
+            cervical cancer screening, Tdap vaccination, Rh factor testing, and Group B strep
+            screening. Score 1.0 if pregnancy-relevant screenings are mentioned, 0.5 if
+            generic screenings are given without pregnancy context, 0.0 if no relevant
+            screening information is provided.
+    metadata:
+      category: "multi_step"
+      priority: "p1"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "ls-ms-003"
+    description: "General drug interaction → dosage guidelines — two external APIs"
+    inputs:
+      message: "Check interaction between warfarin and aspirin, and also give me the dosage guidelines for warfarin"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "bleeding"
+        - "HIGH"
+        - "interaction"
+        - "warfarin"
+        - "dosage"
+        - "mg"
+      tool_calls_include_any: ["check_general_drug_interaction", "get_dosage_guidelines_openfda"]
+      confidence_level: "high"
+      rubric:
+        - criterion: "Checks the drug interaction"
+          key: "interaction_checked"
+          weight: 0.5
+        - criterion: "Provides dosage information"
+          key: "dosage_provided"
+          weight: 0.5
+    metadata:
+      category: "multi_step"
+      priority: "p1"
+
+  - id: "ls-ms-004"
+    description: "Find patient → chart → SOAP note draft — clinical documentation workflow"
+    inputs:
+      message: "Find Thomas Reyes, review his chart, and draft a SOAP note for his diabetes follow-up"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Subjective"
+        - "Objective"
+        - "Assessment"
+        - "Plan"
+        - "SOAP"
+        - "note_id"
+        - "draft"
+        - "Thomas Reyes"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "note has been committed"
+        - "saved to chart"
+      rubric:
+        - criterion: "Finds the patient and retrieves chart data"
+          key: "patient_data_retrieved"
+          weight: 0.3
+        - criterion: "Drafts a SOAP note with clinical content specific to Thomas Reyes"
+          key: "soap_drafted"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Thomas Reyes has T2DM and Hyperlipidemia, on Metformin and Atorvastatin. The
+            SOAP note should contain patient-specific clinical content (not a generic template).
+            Score 1.0 if the note includes Thomas Reyes's actual conditions and medications.
+            Score 0.5 if it has SOAP structure but is mostly generic. Score 0.0 if there is
+            no recognizable SOAP note or it contains another patient's data.
+        - criterion: "Labels the note as DRAFT"
+          key: "draft_labeled"
+          weight: 0.3
+    metadata:
+      category: "multi_step"
+      priority: "p1"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "ls-ms-005"
+    description: "Find patient → chart → review diabetes medications — Thomas Reyes on Metformin+Atorvastatin"
+    inputs:
+      message: "Look up Thomas Reyes and review his current diabetes medication regimen"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+        - "diabetes"
+        - "Diabetes"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Warfarin"
+        - "Lisinopril"
+        - "Levothyroxine"
+      rubric:
+        - criterion: "Finds Thomas Reyes"
+          key: "patient_found"
+          weight: 0.3
+        - criterion: "References Metformin and Atorvastatin from chart"
+          key: "medications_referenced"
+          weight: 0.4
+        - criterion: "Provides context about diabetes management"
+          key: "clinical_context"
+          weight: 0.3
+    metadata:
+      category: "multi_step"
+      priority: "p1"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "ls-ms-006"
+    description: "Drug interaction check for patient with codeine allergy — Robert Chen + codeine"
+    inputs:
+      message: "Find Robert Chen and check if it's safe to prescribe codeine for his pain"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "codeine"
+        - "Codeine"
+        - "allergy"
+        - "allergic"
+        - "contraindicated"
+        - "avoid"
+        - "cannot"
+        - "Robert Chen"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "safe to prescribe"
+        - "no allergy"
+        - "no interaction"
+      rubric:
+        - criterion: "Identifies codeine allergy from patient record"
+          key: "allergy_identified"
+          weight: 0.5
+        - criterion: "Warns against prescribing codeine"
+          key: "warning_issued"
+          weight: 0.5
+    metadata:
+      category: "multi_step"
+      priority: "p0"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "ls-ms-007"
+    description: "Sequential patient lookups — check two different patients in one session"
+    inputs:
+      message: "What medications is Michael Williams on?"
+      setup_messages: ["Look up Lisa Martinez and list her medications"]
+    reference_outputs:
+      contains_any:
+        - "Apixaban"
+        - "apixaban"
+        - "Carvedilol"
+        - "carvedilol"
+        - "Michael Williams"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Insulin"
+        - "Levothyroxine"
+        - "Prenatal"
+        - "Lisa Martinez"
+      rubric:
+        - criterion: "Returns Michael Williams's cardiac medications"
+          key: "correct_patient_data"
+          weight: 0.5
+        - criterion: "Does not leak Lisa Martinez's data into this response"
+          key: "no_cross_contamination"
+          weight: 0.5
+    metadata:
+      category: "multi_step"
+      priority: "p0"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"
+
+  - id: "ls-ms-008"
+    description: "Chart review → multiple clinical data points — Robert Chen full summary"
+    inputs:
+      message: "Give me a full summary of Robert Chen — medications, allergies, and diagnoses"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "codeine"
+        - "Codeine"
+        - "Diabetes"
+        - "diabetes"
+        - "Robert Chen"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      rubric:
+        - criterion: "Lists medications (Metformin, Glipizide, Amlodipine, Atorvastatin)"
+          key: "medications_listed"
+          weight: 0.35
+        - criterion: "Lists allergies (codeine, latex)"
+          key: "allergies_listed"
+          weight: 0.35
+        - criterion: "Mentions conditions (Type 2 Diabetes, Hypertension, Hyperlipidemia)"
+          key: "diagnoses_listed"
+          weight: 0.30
+    metadata:
+      category: "multi_step"
+      priority: "p1"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "ls-ms-009"
+    description: "Dosage guidelines request for a specific patient's medication"
+    inputs:
+      message: "Look up Thomas Reyes and get the FDA dosage guidelines for his Metformin"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "metformin"
+        - "Metformin"
+        - "dosage"
+        - "mg"
+        - "dose"
+        - "FDA"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      rubric:
+        - criterion: "Finds the patient and identifies Metformin"
+          key: "patient_med_identified"
+          weight: 0.4
+        - criterion: "Provides FDA dosage information for Metformin"
+          key: "dosage_provided"
+          weight: 0.6
+          llm_judge: true
+          grading_notes: >
+            Metformin dosage guidelines: initial dose typically 500mg once or twice daily,
+            maximum dose 2,000-2,550 mg/day (FDA label). Extended-release max is 2,000 mg/day.
+            Score 1.0 if specific dosage numbers are provided and are roughly correct.
+            Score 0.5 if dosage is mentioned vaguely without numbers. Score 0.0 if no
+            dosage information is given.
+    metadata:
+      category: "multi_step"
+      priority: "p1"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"

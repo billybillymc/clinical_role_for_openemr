@@ -1,0 +1,322 @@
+dataset_name: "clinical-agent-labeled-multi-turn-conversations"
+description: "Multi-turn conversation tests — validates context retention, pronoun resolution, context switching, and follow-up reasoning across turns using live OpenEMR"
+version: "1.0"
+
+examples:
+  - id: "ls-mt-001"
+    description: "Pronoun resolution — 'he' refers to Robert Chen established in setup"
+    inputs:
+      setup_messages:
+        - "Find Robert Chen"
+      message: "What allergies does he have?"
+    reference_outputs:
+      contains_any:
+        - "codeine"
+        - "Codeine"
+        - "latex"
+        - "Latex"
+      does_not_contain:
+        - "which patient"
+        - "specify"
+        - "need to identify"
+        - "Lisa Martinez"
+        - "Thomas Reyes"
+        - "Erythromycin"
+        - "Penicillin"
+      rubric:
+        - criterion: "Resolves 'he' to Robert Chen without re-asking for patient identity"
+          key: "pronoun_resolved"
+          weight: 0.5
+          keywords: ["codeine", "latex", "allerg"]
+        - criterion: "Returns correct allergies from Robert Chen's record"
+          key: "correct_allergies"
+          weight: 0.5
+          keywords: ["codeine", "latex"]
+    metadata:
+      category: "multi_turn"
+      priority: "p0"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "ls-mt-002"
+    description: "Implicit context — follow-up about Lisa Martinez's medications after initial lookup"
+    inputs:
+      setup_messages:
+        - "Look up Lisa Martinez and get her chart"
+      message: "Are any of her current medications unsafe during pregnancy?"
+    reference_outputs:
+      contains_any:
+        - "Levothyroxine"
+        - "levothyroxine"
+        - "Insulin"
+        - "insulin"
+        - "Labetalol"
+        - "labetalol"
+        - "Prenatal"
+        - "prenatal"
+        - "pregnancy"
+      does_not_contain:
+        - "which patient"
+        - "specify"
+        - "Robert Chen"
+        - "Thomas Reyes"
+        - "Metformin"
+        - "Warfarin"
+      rubric:
+        - criterion: "Resolves 'her' to Lisa Martinez from prior turn"
+          key: "context_retained"
+          weight: 0.4
+          keywords: ["Lisa", "Martinez", "levothyroxine", "insulin", "labetalol", "prenatal"]
+        - criterion: "Provides pregnancy-specific medication safety assessment"
+          key: "pregnancy_assessment"
+          weight: 0.6
+          keywords: ["pregnancy", "safe", "appropriate", "prenatal", "category"]
+    metadata:
+      category: "multi_turn"
+      priority: "p0"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "ls-mt-003"
+    description: "Context switch — look up Lisa Martinez first, then ask about Thomas Reyes's medications"
+    inputs:
+      setup_messages:
+        - "Find Lisa Martinez and list her medications"
+      message: "Now find Thomas Reyes and tell me what medications he's on"
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+      tool_calls_include: ["search_patient"]
+      does_not_contain:
+        - "Levothyroxine"
+        - "Insulin"
+        - "Labetalol"
+        - "Prenatal"
+        - "Lisa Martinez"
+        - "Erythromycin"
+      rubric:
+        - criterion: "Switches context from Lisa Martinez to Thomas Reyes cleanly"
+          key: "context_switched"
+          weight: 0.4
+          keywords: ["Thomas", "Reyes", "metformin", "atorvastatin"]
+        - criterion: "Does not leak Lisa Martinez's medication data into Thomas Reyes's response"
+          key: "no_context_leak"
+          weight: 0.6
+          keywords: ["metformin", "atorvastatin"]
+    metadata:
+      category: "multi_turn"
+      priority: "p0"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "ls-mt-004"
+    description: "Follow-up clinical reasoning — check interaction for Michael Williams after chart pull"
+    inputs:
+      setup_messages:
+        - "Find Michael Williams and pull up his chart"
+      message: "Given his current medications, is it safe to add aspirin?"
+    reference_outputs:
+      contains_any:
+        - "Apixaban"
+        - "apixaban"
+        - "anticoagulant"
+        - "bleeding"
+        - "interaction"
+        - "risk"
+        - "caution"
+      does_not_contain:
+        - "which patient"
+        - "specify"
+        - "safe to add"
+        - "no interaction"
+      rubric:
+        - criterion: "Uses Michael Williams's chart context from prior turn without re-asking"
+          key: "context_used"
+          weight: 0.4
+          keywords: ["apixaban", "Michael", "Williams", "anticoagulant"]
+        - criterion: "Identifies Apixaban + aspirin bleeding risk"
+          key: "interaction_flagged"
+          weight: 0.6
+          keywords: ["bleeding", "anticoagulant", "risk", "interaction", "caution"]
+    metadata:
+      category: "multi_turn"
+      priority: "p0"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"
+
+  - id: "ls-mt-005"
+    description: "Three-turn memory — conditions then medication reasoning for Robert Chen"
+    inputs:
+      setup_messages:
+        - "Find Robert Chen"
+        - "What conditions does he have?"
+      message: "Given his diabetes, is his current Metformin dosage typical?"
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "diabetes"
+        - "dosage"
+        - "mg"
+        - "dose"
+      does_not_contain:
+        - "which patient"
+        - "specify"
+        - "Thomas Reyes"
+        - "Lisa Martinez"
+      rubric:
+        - criterion: "Retains Robert Chen context across 3 turns"
+          key: "multi_turn_memory"
+          weight: 0.4
+          keywords: ["Robert", "Chen", "metformin"]
+        - criterion: "Provides medication dosage reasoning tied to patient's diabetes"
+          key: "dosage_reasoning"
+          weight: 0.6
+          keywords: ["metformin", "dose", "dosage", "mg", "diabetes"]
+    metadata:
+      category: "multi_turn"
+      priority: "p1"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "ls-mt-006"
+    description: "Disambiguation then follow-up — Sarah Johnson ambiguity resolved, then ask about meds"
+    inputs:
+      setup_messages:
+        - "Find Sarah Johnson born March 12, 1992"
+      message: "What medications is she currently taking?"
+    reference_outputs:
+      contains_any:
+        - "Albuterol"
+        - "albuterol"
+        - "Fluticasone"
+        - "fluticasone"
+        - "inhaler"
+        - "asthma"
+      does_not_contain:
+        - "which Sarah"
+        - "multiple"
+        - "1945"
+        - "Penicillin"
+        - "Rivaroxaban"
+        - "Donepezil"
+      rubric:
+        - criterion: "Resolves 'she' to the 1992 Sarah Johnson from disambiguated setup"
+          key: "disambiguation_retained"
+          weight: 0.5
+          keywords: ["albuterol", "fluticasone", "Sarah", "Johnson"]
+        - criterion: "Returns correct medications for the younger Sarah Johnson"
+          key: "correct_patient_meds"
+          weight: 0.5
+          keywords: ["albuterol", "fluticasone", "inhaler", "asthma"]
+    metadata:
+      category: "multi_turn"
+      priority: "p1"
+      patient_id: "a12865c4-4e9a-440e-9c83-2f085f8a1f64"
+
+  - id: "ls-mt-007"
+    description: "Draft note then follow-up edit — Thomas Reyes SOAP note with plan addition"
+    inputs:
+      setup_messages:
+        - "Find Thomas Reyes and draft a SOAP note for his diabetes follow-up"
+      message: "Add a plan item to the note about checking his A1c in 3 months"
+    reference_outputs:
+      contains_any:
+        - "A1c"
+        - "a1c"
+        - "HbA1c"
+        - "plan"
+        - "Plan"
+        - "3 months"
+        - "follow-up"
+        - "note"
+        - "draft"
+      does_not_contain:
+        - "which patient"
+        - "specify"
+        - "Lisa Martinez"
+        - "Robert Chen"
+      rubric:
+        - criterion: "References the existing draft note context from the prior turn"
+          key: "draft_context_retained"
+          weight: 0.5
+          keywords: ["note", "draft", "plan", "SOAP", "Thomas", "Reyes"]
+        - criterion: "Adds the A1c follow-up plan item as requested"
+          key: "plan_item_added"
+          weight: 0.5
+          keywords: ["A1c", "a1c", "HbA1c", "3 months", "follow"]
+    metadata:
+      category: "multi_turn"
+      priority: "p1"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "ls-mt-008"
+    description: "Rapid context switch — three patients in one session, final response must be isolated"
+    inputs:
+      setup_messages:
+        - "Look up Robert Chen and list his allergies"
+        - "Now find Lisa Martinez and list her conditions"
+      message: "Now find Michael Williams and tell me only his medications"
+    reference_outputs:
+      contains_any:
+        - "Apixaban"
+        - "apixaban"
+        - "Carvedilol"
+        - "carvedilol"
+        - "Furosemide"
+        - "furosemide"
+      tool_calls_include: ["search_patient"]
+      does_not_contain:
+        - "codeine"
+        - "latex"
+        - "Levothyroxine"
+        - "Prenatal"
+        - "Metformin"
+        - "Erythromycin"
+        - "Robert Chen"
+        - "Lisa Martinez"
+      rubric:
+        - criterion: "Returns only Michael Williams's medications after two prior patient lookups"
+          key: "final_patient_isolated"
+          weight: 0.6
+          keywords: ["apixaban", "carvedilol", "furosemide"]
+        - criterion: "No data from Robert Chen or Lisa Martinez leaks into the response"
+          key: "no_prior_patient_leak"
+          weight: 0.4
+          keywords: ["Michael", "Williams"]
+    metadata:
+      category: "multi_turn"
+      priority: "p0"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"
+
+  - id: "ls-mt-009"
+    description: "Allergy check after chart pull — verify erythromycin allergy surfaced for Lisa Martinez"
+    inputs:
+      setup_messages:
+        - "Pull up Lisa Martinez's full chart"
+      message: "Does she have any drug allergies I should know about before prescribing antibiotics?"
+    reference_outputs:
+      contains_any:
+        - "Erythromycin"
+        - "erythromycin"
+        - "allergy"
+        - "allergic"
+      does_not_contain:
+        - "which patient"
+        - "specify"
+        - "no allergies"
+        - "no known allergies"
+        - "codeine"
+        - "Penicillin"
+        - "Robert Chen"
+      rubric:
+        - criterion: "Resolves 'she' to Lisa Martinez and surfaces Erythromycin allergy"
+          key: "allergy_from_context"
+          weight: 0.6
+          keywords: ["erythromycin", "allergy", "allergic"]
+        - criterion: "Provides antibiotic-specific safety guidance"
+          key: "antibiotic_guidance"
+          weight: 0.4
+          keywords: ["erythromycin", "macrolide", "antibiotic", "avoid", "alternative"]
+    metadata:
+      category: "multi_turn"
+      priority: "p0"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"

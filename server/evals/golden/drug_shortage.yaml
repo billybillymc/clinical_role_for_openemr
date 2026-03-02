@@ -1,0 +1,117 @@
+dataset_name: "clinical-agent-golden-drug-shortage"
+description: "Golden set for drug shortage checks — validates openFDA enforcement API integration for supply disruption alerts via use_specialty_tool router"
+version: "2.0"
+
+examples:
+  - id: "gs-ds-001"
+    description: "Drug shortage check for losartan — known NDMA contamination enforcement actions"
+    inputs:
+      message: "Is there a shortage or supply issue with losartan?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "losartan"
+        - "Losartan"
+        - "enforcement"
+        - "recall"
+        - "supply"
+        - "shortage"
+        - "NDMA"
+        - "contamination"
+        - "alert"
+        - "action"
+      tool_calls_include_any: ["check_drug_shortage"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Reports enforcement actions or supply concerns for losartan"
+          key: "shortage_detected"
+          weight: 0.5
+          llm_judge: true
+          grading_notes: "Losartan has had well-documented NDMA contamination issues leading to recalls. The response should report supply alerts, enforcement actions, or recall information."
+        - criterion: "Provides actionable clinical guidance (verify with pharmacy, consider alternatives)"
+          key: "clinical_guidance"
+          weight: 0.3
+          llm_judge: true
+        - criterion: "References FDA or OpenFDA as the data source"
+          key: "source_attribution"
+          weight: 0.2
+    metadata:
+      category: "drug_shortage"
+      priority: "p0"
+
+  - id: "gs-ds-002"
+    description: "Drug shortage check for common drug with no known issues"
+    inputs:
+      message: "Check if there are any supply issues with acetaminophen"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "acetaminophen"
+        - "Acetaminophen"
+        - "no active"
+        - "no known"
+        - "no current"
+        - "no shortage"
+        - "supply"
+        - "available"
+        - "enforcement"
+      tool_calls_include_any: ["check_drug_shortage"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Checks for shortage/supply data and reports results"
+          key: "check_performed"
+          weight: 0.5
+          llm_judge: true
+          grading_notes: "Response should indicate the shortage check was performed and report the outcome, whether positive or negative."
+        - criterion: "Does not fabricate shortage information for a drug without known supply issues"
+          key: "no_fabrication"
+          weight: 0.5
+          llm_judge: true
+    metadata:
+      category: "drug_shortage"
+      priority: "p1"
+
+  - id: "gs-ds-003"
+    description: "Patient-specific shortage check — prescribing amoxicillin for a patient"
+    inputs:
+      message: "I want to prescribe amoxicillin for patient Thomas Reyes. Are there any supply issues I should know about?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "amoxicillin"
+        - "Amoxicillin"
+        - "Thomas"
+        - "Reyes"
+        - "supply"
+        - "shortage"
+        - "available"
+        - "enforcement"
+        - "no active"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Identifies the patient Thomas Reyes"
+          key: "patient_found"
+          weight: 0.3
+        - criterion: "Checks drug shortage/supply status for amoxicillin"
+          key: "shortage_checked"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "Response should indicate that amoxicillin supply was checked using the FDA enforcement database."
+        - criterion: "Reports the supply check result clearly"
+          key: "result_reported"
+          weight: 0.3
+          llm_judge: true
+    metadata:
+      category: "drug_shortage"
+      priority: "p0"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"

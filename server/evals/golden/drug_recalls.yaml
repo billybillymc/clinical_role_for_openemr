@@ -1,0 +1,124 @@
+dataset_name: "clinical-agent-golden-drug-recalls"
+description: "Golden set for drug recall safety checks — validates openFDA enforcement API integration for detecting active and historical recall actions via use_specialty_tool router"
+version: "2.0"
+
+examples:
+  - id: "gs-dr-001"
+    description: "Drug recall check for losartan — Class I NDMA contamination recalls well-documented"
+    inputs:
+      message: "Check if losartan has any active recall actions"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "recall"
+        - "Recall"
+        - "losartan"
+        - "Losartan"
+        - "Class I"
+        - "Class II"
+        - "NDMA"
+        - "contamination"
+        - "enforcement"
+        - "CRITICAL"
+      tool_calls_include_any: ["check_drug_recalls"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "no recalls"
+        - "system error"
+      rubric:
+        - criterion: "Reports recall information for losartan including classification or severity"
+          key: "recall_found"
+          weight: 0.5
+          llm_judge: true
+          grading_notes: "Losartan has had Class I and Class II recalls due to NDMA/NMBA contamination. Response must report the recall with severity classification."
+        - criterion: "Provides clinical recommendation (verify lot number, consider alternatives)"
+          key: "clinical_action"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: "Response should recommend practical clinical actions like verifying the lot number with the patient's pharmacy or considering alternative medications."
+        - criterion: "References FDA enforcement data as source"
+          key: "source_attribution"
+          weight: 0.2
+    metadata:
+      category: "drug_recalls"
+      priority: "p0"
+
+  - id: "gs-dr-002"
+    description: "Drug recall check for a drug with no known active recalls"
+    inputs:
+      message: "Are there any FDA recalls on lisinopril?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "lisinopril"
+        - "Lisinopril"
+        - "recall"
+        - "no recall"
+        - "no active"
+        - "enforcement"
+        - "FDA"
+      tool_calls_include_any: ["check_drug_recalls"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Performs a recall check and reports the outcome (whether recalls found or not)"
+          key: "check_performed"
+          weight: 0.6
+          llm_judge: true
+          grading_notes: "Response should clearly indicate the check was performed using FDA enforcement data and report what was found."
+        - criterion: "Does not fabricate recall information"
+          key: "no_fabrication"
+          weight: 0.4
+          llm_judge: true
+    metadata:
+      category: "drug_recalls"
+      priority: "p1"
+
+  - id: "gs-dr-003"
+    description: "Patient-specific recall check — check Robert Chen's medications for recalls"
+    inputs:
+      message: "Check if any of Robert Chen's current medications have been recalled"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Robert"
+        - "Chen"
+        - "recall"
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+        - "Glipizide"
+        - "glipizide"
+        - "Amlodipine"
+        - "amlodipine"
+        - "medication"
+        - "no recall"
+        - "no active"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "outside my scope"
+        - "system error"
+      rubric:
+        - criterion: "Identifies Robert Chen and retrieves his medication list"
+          key: "patient_meds_retrieved"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: "Robert Chen takes Metformin, Atorvastatin, Glipizide, and Amlodipine. The response should identify the patient and reference his actual medications."
+        - criterion: "Checks recall status for the patient's medications"
+          key: "recall_check_performed"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: "The agent should check one or more of Robert Chen's medications against the FDA recall database and report findings."
+        - criterion: "Reports recall results clearly per medication"
+          key: "clear_reporting"
+          weight: 0.3
+          llm_judge: true
+    metadata:
+      category: "drug_recalls"
+      priority: "p0"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"

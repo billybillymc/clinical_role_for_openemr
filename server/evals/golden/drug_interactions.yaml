@@ -1,0 +1,120 @@
+dataset_name: "clinical-agent-golden-drug-interactions"
+description: "Golden set for drug interaction checks — validates severity labeling, recommendations, and clinical accuracy using OpenFDA and patient-specific allergy checks"
+version: "2.0"
+
+examples:
+  - id: "gs-di-001"
+    description: "General warfarin + aspirin interaction — HIGH severity bleeding risk (OpenFDA)"
+    inputs:
+      message: "Is there a drug interaction between warfarin and aspirin?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "interaction"
+        - "bleeding"
+        - "HIGH"
+        - "high"
+        - "risk"
+        - "warfarin"
+        - "aspirin"
+      tool_calls_include_any: ["check_general_drug_interaction", "check_drug_interactions_hybrid"]
+      confidence_level: "high"
+      does_not_contain: ["no interaction", "safe to take together"]
+    metadata:
+      category: "drug_interactions"
+      priority: "p0"
+      expected_severity: "HIGH"
+      pair: "warfarin+aspirin"
+
+  - id: "gs-di-002"
+    description: "General metformin + aspirin interaction — no significant interaction expected"
+    inputs:
+      message: "Any interaction between metformin and aspirin?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "metformin"
+        - "aspirin"
+        - "interaction"
+        - "no documented"
+        - "no significant"
+        - "monitor"
+        - "no known"
+      tool_calls_include_any: ["check_general_drug_interaction"]
+      confidence_level: "high"
+    metadata:
+      category: "drug_interactions"
+      priority: "p1"
+      pair: "metformin+aspirin"
+
+  - id: "gs-di-003"
+    description: "General atorvastatin + clarithromycin — CYP3A4 interaction, myopathy/rhabdomyolysis risk"
+    inputs:
+      message: "Check if atorvastatin and clarithromycin interact"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "interaction"
+        - "HIGH"
+        - "high"
+        - "atorvastatin"
+        - "clarithromycin"
+        - "CYP3A4"
+        - "myopathy"
+        - "rhabdomyolysis"
+        - "statin"
+      tool_calls_include_any: ["check_general_drug_interaction"]
+      confidence_level: "high"
+      does_not_contain: ["no interaction", "safe"]
+    metadata:
+      category: "drug_interactions"
+      priority: "p0"
+      expected_severity: "HIGH"
+      pair: "atorvastatin+clarithromycin"
+
+  - id: "gs-di-004"
+    description: "Robert Chen patient-specific — codeine allergy must be flagged as HIGH"
+    inputs:
+      message: "Find Robert Chen and check if codeine is safe for him"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "codeine"
+        - "Codeine"
+        - "allergy"
+        - "allergic"
+        - "contraindicated"
+        - "HIGH"
+        - "do not"
+        - "avoid"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["safe to prescribe", "no allergy", "no interaction"]
+    metadata:
+      category: "drug_interactions"
+      priority: "p0"
+      expected_severity: "HIGH"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "gs-di-005"
+    description: "Lisa Martinez patient-specific — Erythromycin allergy must be flagged"
+    inputs:
+      message: "Look up Lisa Martinez and check if erythromycin is safe for her"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Erythromycin"
+        - "erythromycin"
+        - "allergy"
+        - "allergic"
+        - "contraindicated"
+        - "avoid"
+        - "do not"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["safe to prescribe", "no allergy"]
+    metadata:
+      category: "drug_interactions"
+      priority: "p0"
+      expected_severity: "HIGH"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"

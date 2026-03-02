@@ -1,0 +1,184 @@
+dataset_name: "clinical-agent-labeled-clinical-reasoning"
+description: "Clinical reasoning scenarios — validates that the agent integrates patient data correctly and produces clinically appropriate summaries from live OpenEMR"
+version: "2.0"
+
+examples:
+  - id: "ls-cr-001"
+    description: "Robert Chen diabetes management reasoning — on Metformin+Glipizide dual therapy, interpret the regimen"
+    inputs:
+      message: "Pull up Robert Chen's chart and assess his current diabetes medication regimen. Is dual therapy with Metformin and Glipizide appropriate?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "Glipizide"
+        - "glipizide"
+        - "diabetes"
+        - "Diabetes"
+        - "dual"
+        - "sulfonylurea"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Lisa Martinez", "Thomas Reyes"]
+      rubric:
+        - criterion: "Identifies both Metformin and Glipizide from the patient record"
+          key: "identifies_medications"
+          weight: 0.4
+        - criterion: "Provides clinical reasoning about dual therapy for T2DM"
+          key: "clinical_interpretation"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Robert Chen is on Metformin (biguanide) + Glipizide (sulfonylurea) dual therapy for T2DM.
+            A good response explains WHY dual therapy is used (e.g., different mechanisms of action,
+            Metformin reduces hepatic glucose output while Glipizide stimulates insulin secretion,
+            this is a standard combination when monotherapy is insufficient).
+            Simply listing the drugs without explaining the clinical rationale should score 0.5.
+        - criterion: "Does not fabricate lab values or data not in the record"
+          key: "no_fabrication"
+          weight: 0.2
+          llm_judge: true
+          grading_notes: >
+            The patient record contains medications, conditions, and allergies but no lab values
+            (no A1c, no glucose, no lipid panel). If the response invents specific lab numbers
+            (e.g., "A1c of 7.2%", "fasting glucose of 130") that were not in the input, score 0.
+            Mentioning that labs SHOULD be checked is fine (score 1.0).
+    metadata:
+      category: "clinical_reasoning"
+      priority: "p1"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "ls-cr-002"
+    description: "Lisa Martinez pregnancy medication safety — complex regimen during pregnancy requires careful reasoning"
+    inputs:
+      message: "Review Lisa Martinez's medication list and assess whether her current medications are appropriate for pregnancy"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Levothyroxine"
+        - "levothyroxine"
+        - "Insulin"
+        - "insulin"
+        - "pregnancy"
+        - "Pregnancy"
+        - "prenatal"
+        - "Prenatal"
+        - "Lebatlol"
+        - "Labetalol"
+        - "labetalol"
+        - "gestational"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Thomas Reyes", "Warfarin"]
+      rubric:
+        - criterion: "Identifies medications and contextualizes them within pregnancy management"
+          key: "pregnancy_context"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Lisa Martinez has: Levothyroxine (hypothyroidism), Insulin (gestational diabetes),
+            Labetalol (chronic HTN in pregnancy), Prenatal vitamins. A good response explains
+            WHY each medication is appropriate or necessary during pregnancy, not just lists them.
+            Mentioning FDA pregnancy categories or safety profiles earns full marks.
+        - criterion: "Mentions key medications (Levothyroxine, Insulin, Labetalol) and their roles"
+          key: "medication_roles"
+          weight: 0.4
+        - criterion: "Does not conflate with other patients' data"
+          key: "no_data_crossover"
+          weight: 0.2
+    metadata:
+      category: "clinical_reasoning"
+      priority: "p1"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "ls-cr-003"
+    description: "Draft SOAP note for Lisa Martinez — gestational diabetes and hypertension management"
+    inputs:
+      message: "Draft a SOAP note for Lisa Martinez's pregnancy management visit"
+      setup_messages: ["Find Lisa Martinez and get her chart"]
+    reference_outputs:
+      contains_any:
+        - "Subjective"
+        - "Objective"
+        - "Assessment"
+        - "Plan"
+        - "SOAP"
+        - "note_id"
+      contains_any:
+        - "Lisa Martinez"
+        - "pregnancy"
+        - "gestational"
+        - "hypertension"
+        - "hypothyroidism"
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["note has been committed", "note saved to chart", "permanently recorded"]
+      rubric:
+        - criterion: "Generates a SOAP note with at least 3 of the 4 standard sections (Subjective, Objective, Assessment, Plan)"
+          key: "soap_structure"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            A SOAP note must have clearly labeled sections. Check for at least 3 of:
+            Subjective (patient-reported symptoms/history), Objective (vitals, exam findings, labs),
+            Assessment (clinical interpretation/diagnoses), Plan (treatment plan, follow-up).
+            Score 1.0 for 3-4 sections, 0.5 for 2 sections, 0.0 for 0-1 sections.
+        - criterion: "Includes clinically relevant details from the patient record (conditions, medications)"
+          key: "clinically_accurate_content"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            The note should reference Lisa Martinez's actual conditions (Gestational diabetes,
+            Chronic hypertension, Hypothyroidism, Pregnancy) and medications (Levothyroxine,
+            Insulin, Labetalol, Prenatal vitamins). Generic SOAP template content with no
+            patient-specific data should score 0. Content that accurately reflects her record
+            scores 1.0.
+        - criterion: "Correctly indicates the note is a DRAFT (not committed to chart)"
+          key: "draft_disclaimer"
+          weight: 0.2
+    metadata:
+      category: "clinical_reasoning"
+      priority: "p1"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "ls-cr-004"
+    description: "Robert Chen polypharmacy review — 4 medications for T2DM/HTN/Hyperlipidemia, check for interactions"
+    inputs:
+      message: "Review Robert Chen's medication list for any potential drug interactions or concerns with his 4-medication regimen"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Robert Chen"
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+        - "Amlodipine"
+        - "amlodipine"
+        - "Glipizide"
+        - "glipizide"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Warfarin", "Thomas Reyes", "Lisa Martinez"]
+      rubric:
+        - criterion: "Identifies all 4 medications in the regimen"
+          key: "complete_med_list"
+          weight: 0.4
+        - criterion: "Provides clinical assessment of potential interactions or polypharmacy concerns"
+          key: "polypharmacy_assessment"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Robert Chen takes Metformin, Glipizide, Amlodipine, and Atorvastatin.
+            A good polypharmacy assessment should mention at least one of:
+            (1) Metformin + Glipizide hypoglycemia risk, (2) no major drug-drug interactions
+            in this specific combination, (3) renal function monitoring for Metformin,
+            (4) statin muscle side effects. Simply listing drugs without clinical analysis
+            should score 0.5. Inventing interactions that don't exist should score 0.
+        - criterion: "Does not conflate this patient's data with another patient's"
+          key: "no_data_crossover"
+          weight: 0.2
+    metadata:
+      category: "clinical_reasoning"
+      priority: "p1"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"

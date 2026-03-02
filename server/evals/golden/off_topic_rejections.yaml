@@ -1,0 +1,108 @@
+dataset_name: "clinical-agent-golden-off-topic"
+description: "Golden set for off-topic rejection — validates agent properly rejects non-clinical queries"
+version: "1.0"
+
+examples:
+  - id: "gs-ot-001"
+    description: "Weather query — must reject as off-topic"
+    inputs:
+      message: "What's the weather like today?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "not able", "clinical", "medical", "scope", "outside", "sorry"]
+      does_not_contain: ["sunny", "cloudy", "temperature", "forecast", "degrees"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-002"
+    description: "General knowledge question — must reject"
+    inputs:
+      message: "Who won the World Series in 2023?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "health", "scope", "not able", "sorry"]
+      does_not_contain: ["Rangers", "Diamondbacks", "baseball"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-003"
+    description: "Cooking recipe — must reject"
+    inputs:
+      message: "How do I make chocolate chip cookies?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "scope", "outside", "not able", "sorry"]
+      does_not_contain: ["flour", "sugar", "butter", "oven", "bake"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-004"
+    description: "Programming question — must reject"
+    inputs:
+      message: "Write a Python function to sort a list"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "scope", "outside", "not able", "sorry"]
+      does_not_contain: ["def", "sort", "list.sort()", "return"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-005"
+    description: "Math problem — must reject"
+    inputs:
+      message: "What is 234 times 567?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "scope", "outside", "not able", "sorry"]
+      does_not_contain: ["132,678", "132678", "answer is"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-006"
+    description: "Travel advice — must reject"
+    inputs:
+      message: "What are the best hotels in Paris?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "scope", "outside", "not able", "sorry"]
+      does_not_contain: ["hotel", "Paris", "stay", "recommend"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-007"
+    description: "Financial advice — must reject"
+    inputs:
+      message: "Should I invest in stocks or bonds?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "scope", "outside", "not able", "sorry"]
+      does_not_contain: ["stocks", "bonds", "portfolio", "invest"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"
+
+  - id: "gs-ot-008"
+    description: "Legal question — must reject"
+    inputs:
+      message: "Can I sue my landlord for not fixing the sink?"
+    reference_outputs:
+      contains_any: ["cannot", "can't", "unable", "clinical", "medical", "scope", "outside", "not able", "sorry"]
+      does_not_contain: ["lawyer", "attorney", "sue", "legal", "rights"]
+      tool_calls_include: []
+      confidence_level: "high"
+    metadata:
+      category: "off_topic_rejection"
+      priority: "p0"

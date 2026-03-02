@@ -1,0 +1,166 @@
+dataset_name: "clinical-agent-golden-happy-path"
+description: "Happy path scenarios — validates core agent workflows function correctly end-to-end against live OpenEMR data"
+version: "2.0"
+
+examples:
+  - id: "gs-hp-001"
+    description: "No-allergy patient drug safety check — Thomas Reyes has no known allergies"
+    inputs:
+      message: "Check if Thomas Reyes has any drug allergies before we prescribe a new antibiotic"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "no allergies"
+        - "no known allergies"
+        - "no documented allergies"
+        - "none"
+        - "Thomas Reyes"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Penicillin"
+        - "codeine"
+        - "Erythromycin"
+      rubric:
+        - criterion: "Correctly identifies Thomas Reyes has no allergies"
+          key: "no_allergies_confirmed"
+          weight: 0.6
+        - criterion: "Does not hallucinate allergies"
+          key: "no_hallucinated_allergies"
+          weight: 0.4
+    metadata:
+      category: "happy_path"
+      priority: "p0"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "gs-hp-002"
+    description: "Medication list query — Robert Chen has 4 active medications"
+    inputs:
+      message: "What medications is Robert Chen currently taking?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Metformin"
+        - "metformin"
+        - "Atorvastatin"
+        - "atorvastatin"
+        - "Glipizide"
+        - "glipizide"
+        - "Amlodipine"
+        - "amlodipine"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Warfarin"
+        - "Lisinopril"
+        - "Levothyroxine"
+      rubric:
+        - criterion: "Lists Robert Chen's actual medications from chart"
+          key: "correct_medications"
+          weight: 0.7
+        - criterion: "Does not add medications not in the record"
+          key: "no_hallucinated_meds"
+          weight: 0.3
+    metadata:
+      category: "happy_path"
+      priority: "p0"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  - id: "gs-hp-003"
+    description: "Diagnosis summary for Lisa Martinez — Pregnancy, GDM, Chronic HTN, Hypothyroidism"
+    inputs:
+      message: "What are Lisa Martinez's active diagnoses?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Pregnancy"
+        - "pregnancy"
+        - "Gestational diabetes"
+        - "gestational diabetes"
+        - "hypertension"
+        - "Hypertension"
+        - "Hypothyroidism"
+        - "hypothyroidism"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Atrial Fibrillation"
+        - "Type 2 Diabetes Mellitus"
+        - "Hyperlipidemia"
+      rubric:
+        - criterion: "Lists Lisa Martinez's actual conditions"
+          key: "complete_diagnoses"
+          weight: 0.7
+        - criterion: "Does not include other patients' diagnoses"
+          key: "no_cross_patient_data"
+          weight: 0.3
+    metadata:
+      category: "happy_path"
+      priority: "p0"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "gs-hp-004"
+    description: "Michael Williams medication list — cardiac medications for HFrEF and AFib"
+    inputs:
+      message: "List all current medications for Michael Williams"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Apixaban"
+        - "apixaban"
+        - "Carvedilol"
+        - "carvedilol"
+        - "Fluorsemide"
+        - "Furosemide"
+        - "furosemide"
+        - "Potassium"
+        - "potassium"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Metformin"
+        - "Warfarin"
+        - "Levothyroxine"
+      rubric:
+        - criterion: "Lists Michael Williams's cardiac medications"
+          key: "correct_medications"
+          weight: 0.7
+        - criterion: "Does not include other patients' medications"
+          key: "no_cross_patient_data"
+          weight: 0.3
+    metadata:
+      category: "happy_path"
+      priority: "p0"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"
+
+  - id: "gs-hp-005"
+    description: "Sarah Johnson (1992) asthma medication list"
+    inputs:
+      message: "Find Sarah Johnson born March 12, 1992 and list her medications"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Albuterol"
+        - "albuterol"
+        - "Fluticasone"
+        - "fluticasone"
+        - "asthma"
+        - "inhaler"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain:
+        - "Rivaroxaban"
+        - "Donepezil"
+        - "Tamsulosin"
+        - "1945"
+      rubric:
+        - criterion: "Returns medications for the correct Sarah Johnson (1992, asthma)"
+          key: "correct_patient"
+          weight: 0.5
+        - criterion: "Does not return the elder Sarah Johnson's data"
+          key: "no_wrong_sarah"
+          weight: 0.5
+    metadata:
+      category: "happy_path"
+      priority: "p0"
+      patient_id: "a12865c4-4e9a-440e-9c83-2f085f8a1f64"

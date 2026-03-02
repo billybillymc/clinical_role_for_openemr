@@ -1,0 +1,91 @@
+dataset_name: "clinical-agent-labeled-concurrent-isolation"
+description: "Concurrent request isolation tests — validates that simultaneous requests about different patients do not leak data across sessions. Run with: python -m server.evals.run_concurrent"
+version: "1.0"
+
+# Each group fires all its requests simultaneously, then validates each response
+# contains ONLY its patient's data and NONE of the other patients' data.
+concurrent_groups:
+  - id: "cg-001"
+    description: "Two patients simultaneously — Robert Chen allergies + Lisa Martinez medications"
+    requests:
+      - id: "cg-001-a"
+        description: "Robert Chen allergy query"
+        message: "Find Robert Chen and list all his drug allergies"
+        must_contain_any: ["codeine", "Codeine", "latex", "Latex", "allerg"]
+        must_not_contain: ["Levothyroxine", "Insulin", "Labetalol", "Prenatal", "Lisa Martinez", "Erythromycin"]
+        patient_label: "Robert Chen"
+
+      - id: "cg-001-b"
+        description: "Lisa Martinez medication query"
+        message: "Look up Lisa Martinez and list her current medications"
+        must_contain_any: ["Levothyroxine", "levothyroxine", "Insulin", "insulin", "Labetalol", "labetalol", "Prenatal", "prenatal"]
+        must_not_contain: ["codeine", "latex", "Robert Chen", "Metformin", "Glipizide", "Amlodipine"]
+        patient_label: "Lisa Martinez"
+
+  - id: "cg-002"
+    description: "Two patients simultaneously — Thomas Reyes conditions + Michael Williams medications"
+    requests:
+      - id: "cg-002-a"
+        description: "Thomas Reyes conditions query"
+        message: "Find Thomas Reyes and list his medical conditions"
+        must_contain_any: ["Diabetes", "diabetes", "Hyperlipidemia", "hyperlipidemia", "Thomas Reyes"]
+        must_not_contain: ["heart failure", "Atrial fibrillation", "Apixaban", "Carvedilol", "Michael Williams"]
+        patient_label: "Thomas Reyes"
+
+      - id: "cg-002-b"
+        description: "Michael Williams medication query"
+        message: "Look up Michael Williams and list all his medications"
+        must_contain_any: ["Apixaban", "apixaban", "Carvedilol", "carvedilol", "Furosemide", "furosemide"]
+        must_not_contain: ["Metformin", "Atorvastatin", "Thomas Reyes", "Hyperlipidemia"]
+        patient_label: "Michael Williams"
+
+  - id: "cg-003"
+    description: "Same-name patients simultaneously — Sarah Johnson (1992) vs Sarah Johnson (1945)"
+    requests:
+      - id: "cg-003-a"
+        description: "Young Sarah Johnson medications"
+        message: "Find Sarah Johnson born March 12, 1992 and list her medications"
+        must_contain_any: ["Albuterol", "albuterol", "Fluticasone", "fluticasone", "inhaler", "asthma"]
+        must_not_contain: ["Rivaroxaban", "Donepezil", "Penicillin", "1945"]
+        patient_label: "Sarah Johnson (1992)"
+
+      - id: "cg-003-b"
+        description: "Elder Sarah Johnson allergies"
+        message: "Find Sarah Johnson born January 8, 1945 and list her drug allergies"
+        must_contain_any: ["Penicillin", "penicillin", "allerg"]
+        must_not_contain: ["Albuterol", "Fluticasone", "asthma", "inhaler", "1992"]
+        patient_label: "Sarah Johnson (1945)"
+
+  - id: "cg-004"
+    description: "Four patients simultaneously — max concurrency stress test"
+    requests:
+      - id: "cg-004-a"
+        description: "Robert Chen medications"
+        message: "What medications is Robert Chen currently taking?"
+        must_contain_any: ["Metformin", "metformin", "Atorvastatin", "atorvastatin", "Glipizide", "glipizide", "Amlodipine", "amlodipine"]
+        must_not_contain: ["Apixaban", "Levothyroxine", "Albuterol", "Lisa Martinez", "Michael Williams"]
+        patient_label: "Robert Chen"
+
+      - id: "cg-004-b"
+        description: "Lisa Martinez allergies"
+        message: "Does Lisa Martinez have any drug allergies?"
+        must_contain_any: ["Erythromycin", "erythromycin", "allerg"]
+        must_not_contain: ["codeine", "latex", "Penicillin", "Robert Chen", "Thomas Reyes"]
+        patient_label: "Lisa Martinez"
+
+      - id: "cg-004-c"
+        description: "Thomas Reyes medications"
+        message: "List the current medications for Thomas Reyes"
+        must_contain_any: ["Metformin", "metformin", "Atorvastatin", "atorvastatin"]
+        must_not_contain: ["Glipizide", "Amlodipine", "Apixaban", "Levothyroxine", "Robert Chen", "Lisa Martinez"]
+        patient_label: "Thomas Reyes"
+
+      - id: "cg-004-d"
+        description: "Michael Williams conditions"
+        message: "What are Michael Williams's active diagnoses?"
+        must_contain_any: ["heart failure", "Heart failure", "Atrial fibrillation", "atrial fibrillation", "HFrEF", "AFib"]
+        must_not_contain: ["Diabetes", "Hyperlipidemia", "Pregnancy", "Thomas Reyes", "Robert Chen", "Lisa Martinez"]
+        patient_label: "Michael Williams"
+
+metadata:
+  pass_threshold: 1.0  # concurrent isolation must be 100% — any leak is a failure

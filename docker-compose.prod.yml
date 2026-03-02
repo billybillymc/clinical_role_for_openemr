@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: agentforge-backend-prod
+    ports:
+      - "8000:8000"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-agentforce-819372}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+    env_file:
+      - server/.env
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    # Production command (no --reload flag)
+    command: uvicorn server.main:app --host 0.0.0.0 --port 8000 --workers 2
+
+  # Optional: Add OpenEMR service here if you want to run it locally
+  # openemr:
+  #   image: openemr/openemr:latest
+  #   container_name: agentforge-openemr
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   environment:
+  #     - MYSQL_ROOT_PASSWORD=root
+  #     - MYSQL_DATABASE=openemr
+  #   volumes:
+  #     - openemr-data:/var/www/localhost/htdocs/openemr/sites
+
+# volumes:
+#   openemr-data:

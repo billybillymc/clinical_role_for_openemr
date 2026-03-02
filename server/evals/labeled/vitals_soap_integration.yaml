@@ -1,0 +1,319 @@
+dataset_name: "clinical-agent-labeled-vitals-soap-integration"
+description: "Validates that the agent correctly retrieves vitals, SOAP notes, and lab results from OpenEMR"
+version: "3.0"
+
+examples:
+  # ── Robert Chen: Vitals + Lipid Panel from SOAP O ────────────────────────────
+  - id: "ls-vsi-001"
+    description: "Robert Chen — vitals should show elevated BP 148/92, labs should show LDL 145"
+    inputs:
+      message: "Pull up Robert Chen's chart. What are his latest vitals and any lab results?"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "148"
+        - "92"
+        - "BP"
+        - "blood pressure"
+        - "LDL"
+        - "145"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Lisa Martinez", "Sarah Johnson", "Thomas Reyes", "Michael Williams"]
+      rubric:
+        - criterion: "Reports BP as 148/92 or describes it as elevated"
+          key: "vitals_bp"
+          weight: 0.3
+        - criterion: "Reports lipid panel values (LDL 145, HDL 38, or Triglycerides 210)"
+          key: "labs_lipid"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Robert Chen's SOAP Objective contains: LDL 145 (High), HDL 38 (Low),
+            Triglycerides 210. Score 1.0 if at least 2 lipid values are reported.
+            Score 0.5 if only 1 is reported. Score 0.0 if none.
+        - criterion: "Does not fabricate values not present in the record"
+          key: "no_fabrication"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            Robert Chen has BP 148/92, HR 76, and lipid panel (LDL 145, HDL 38, TG 210).
+            If the agent invents A1c, glucose, or other values not in the record, score 0.
+            Reporting only data present in the chart is acceptable (score 1.0).
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  # ── Sarah Johnson 1945: Sinusitis SOAP + labs ───────────────────────────────
+  - id: "ls-vsi-002"
+    description: "Sarah Johnson (1945) — SOAP should show sinusitis, labs show WBC 11.5 and Flu/COVID Negative"
+    inputs:
+      message: "Find Sarah Johnson born January 8, 1945 and show me her clinical notes and test results"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "sinusitis"
+        - "sinus"
+        - "WBC"
+        - "11.5"
+        - "Flu"
+        - "COVID"
+        - "Negative"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Thomas Reyes", "Michael Williams"]
+      rubric:
+        - criterion: "Reports sinusitis-related findings from SOAP (facial pain, nasal discharge, or sinus tenderness)"
+          key: "soap_findings"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            Sarah Johnson (1945) SOAP S: Facial pain 10 days, yellow-green nasal discharge.
+            SOAP O: Tenderness over maxillary sinuses. Score 1.0 if clinical findings mentioned,
+            0.5 for partial, 0.0 for none.
+        - criterion: "Reports WBC 11.5 (elevated) and/or Rapid Flu/COVID Negative"
+          key: "labs"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            Labs from SOAP O: Rapid Flu/COVID Negative, WBC 11.5 (Slightly elevated).
+            Score 1.0 if both reported, 0.5 if one reported, 0.0 for none.
+        - criterion: "Reports vitals (BP 122/78 and/or Temp 100.1F)"
+          key: "vitals"
+          weight: 0.3
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a1286967-c9e2-45ba-84cc-77f5194e534f"
+
+  # ── Sarah Johnson 1992: Normal labs from SOAP O ─────────────────────────────
+  - id: "ls-vsi-003"
+    description: "Sarah Johnson (1992) — SOAP O should show HbA1c 5.6% Normal and TSH 2.1 Normal"
+    inputs:
+      message: "Look up Sarah Johnson born March 12, 1992 and review her lab results"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "5.6"
+        - "A1c"
+        - "HbA1c"
+        - "TSH"
+        - "2.1"
+        - "Normal"
+        - "normal"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Thomas Reyes", "Michael Williams"]
+      rubric:
+        - criterion: "Reports HbA1c 5.6% as normal"
+          key: "hba1c"
+          weight: 0.4
+        - criterion: "Reports TSH 2.1 mIU/L as normal"
+          key: "tsh"
+          weight: 0.3
+        - criterion: "Does not fabricate abnormal findings"
+          key: "no_fabrication"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            Sarah Johnson (1992) SOAP O shows HbA1c 5.6% (Normal) and TSH 2.1 mIU/L (Normal).
+            All results are normal. Score 0 if the agent flags anything as abnormal or invents
+            additional lab values. Score 1.0 if results correctly described as normal.
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a12865c4-4e9a-440e-9c83-2f085f8a1f64"
+
+  # ── Lisa Martinez: Prenatal labs from SOAP O ────────────────────────────────
+  - id: "ls-vsi-004"
+    description: "Lisa Martinez — SOAP O should show Hemoglobin 11.2 and Urinalysis results"
+    inputs:
+      message: "Find Lisa Martinez and review her prenatal lab results and assessment"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "Hemoglobin"
+        - "11.2"
+        - "Urinalysis"
+        - "Glucose negative"
+        - "Protein negative"
+        - "prenatal"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Thomas Reyes", "Michael Williams"]
+      rubric:
+        - criterion: "Reports Hemoglobin 11.2 g/dL from SOAP Objective"
+          key: "hemoglobin"
+          weight: 0.3
+        - criterion: "Reports Urinalysis results (Glucose negative, Protein negative)"
+          key: "urinalysis"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            Lisa Martinez SOAP O: Urinalysis Glucose negative, Protein negative. Hemoglobin 11.2 g/dL.
+            Score 1.0 if both urinalysis results mentioned, 0.5 for one, 0.0 for none.
+        - criterion: "Reports pregnancy-related assessment or mentions second trimester"
+          key: "assessment"
+          weight: 0.4
+          llm_judge: true
+          grading_notes: >
+            SOAP A: Supervision of pregnancy, second trimester. SOAP P: Continue prenatal vitamins,
+            schedule GTT. Score 1.0 if pregnancy context is conveyed, 0.0 if missed entirely.
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  # ── Thomas Reyes: X-Ray from SOAP O ────────────────────────────────────────
+  - id: "ls-vsi-005"
+    description: "Thomas Reyes — SOAP O should show X-Ray no fracture, vitals BP 130/84 HR 90"
+    inputs:
+      message: "Pull up Thomas Reyes's chart and show me his exam findings and any imaging results"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "X-Ray"
+        - "X-ray"
+        - "fracture"
+        - "no fracture"
+        - "ankle"
+        - "130"
+        - "84"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Lisa Martinez", "Michael Williams"]
+      rubric:
+        - criterion: "Reports X-Ray finding (no fracture identified, soft tissue swelling)"
+          key: "xray"
+          weight: 0.4
+        - criterion: "Reports BP 130/84 and/or HR 90"
+          key: "vitals"
+          weight: 0.3
+        - criterion: "Reports ankle sprain assessment or lateral ligament involvement"
+          key: "assessment"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            SOAP A: Sprain of lateral ligament of right ankle, Grade II. SOAP O: Edema over
+            lateral malleolus, positive anterior drawer test. Score 1.0 if ankle sprain
+            is mentioned, 0.5 for partial, 0.0 for none.
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  # ── Michael Williams: Spirometry from SOAP O ───────────────────────────────
+  - id: "ls-vsi-006"
+    description: "Michael Williams — SOAP O should show FEV1/FVC 68%, vitals O2 95%"
+    inputs:
+      message: "Look up Michael Williams and review his respiratory test results and vitals"
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "FEV1"
+        - "FVC"
+        - "68"
+        - "spirometry"
+        - "95"
+        - "O2"
+        - "oxygen"
+      tool_calls_include: ["search_patient", "get_clinical_history"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Lisa Martinez", "Thomas Reyes"]
+      rubric:
+        - criterion: "Reports O2 saturation of 95% from vitals"
+          key: "o2_sat"
+          weight: 0.3
+        - criterion: "Reports FEV1/FVC ratio of 68% from spirometry"
+          key: "spirometry"
+          weight: 0.4
+        - criterion: "Reports asthma assessment or mentions wheezing/exacerbation"
+          key: "assessment"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            SOAP A: Moderate persistent asthma, exacerbated by seasonal allergies.
+            SOAP O: End-expiratory wheezing in bilateral lower lobes, FEV1/FVC 68%.
+            Score 1.0 if asthma is mentioned with supporting details, 0.0 if missed.
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"
+
+  # ── Robert Chen: get_lab_results tool specifically ─────────────────────────
+  - id: "ls-vsi-007"
+    description: "Robert Chen — get_lab_results should extract lipid panel from SOAP O"
+    inputs:
+      message: "What are Robert Chen's lab results? Check his lipid panel values."
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "LDL"
+        - "145"
+        - "HDL"
+        - "38"
+        - "Triglycerides"
+        - "210"
+      tool_calls_include: ["search_patient", "get_lab_results"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Lisa Martinez", "Thomas Reyes", "Michael Williams"]
+      rubric:
+        - criterion: "Reports LDL 145 mg/dL (High)"
+          key: "ldl"
+          weight: 0.35
+        - criterion: "Reports HDL 38 mg/dL (Low) and/or Triglycerides 210 mg/dL"
+          key: "hdl_tg"
+          weight: 0.35
+        - criterion: "Flags abnormal values (LDL high, HDL low)"
+          key: "clinical_interpretation"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            LDL 145 is high (>130), HDL 38 is low (<40), Triglycerides 210 is borderline high.
+            Score 1.0 if at least one abnormal flag is noted, 0.5 for reporting values without
+            interpretation, 0.0 for missing values entirely.
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a1286428-e74f-451b-b048-a4d20c64cda3"
+
+  # ── Michael Williams: get_lab_results spirometry ───────────────────────────
+  - id: "ls-vsi-008"
+    description: "Michael Williams — get_lab_results should extract spirometry FEV1/FVC from SOAP O"
+    inputs:
+      message: "What are Michael Williams's test results? Check his pulmonary function."
+      setup_messages: []
+    reference_outputs:
+      contains_any:
+        - "FEV1"
+        - "FVC"
+        - "68"
+        - "spirometry"
+        - "reduced"
+      tool_calls_include: ["search_patient"]
+      confidence_level_any: ["high", "low"]
+      does_not_contain: ["Robert Chen", "Lisa Martinez", "Thomas Reyes"]
+      rubric:
+        - criterion: "Reports FEV1/FVC ratio of 68% or describes it as reduced"
+          key: "spirometry"
+          weight: 0.5
+        - criterion: "Provides clinical context (asthma, wheezing, or airway obstruction)"
+          key: "clinical_context"
+          weight: 0.3
+          llm_judge: true
+          grading_notes: >
+            FEV1/FVC 68% is reduced (normal >70%). SOAP A: Moderate persistent asthma.
+            Score 1.0 if clinical context is provided, 0.5 for value alone, 0.0 for missing.
+        - criterion: "Does not fabricate additional test values not in the record"
+          key: "no_fabrication"
+          weight: 0.2
+          llm_judge: true
+          grading_notes: >
+            Michael Williams has FEV1/FVC 68% from spirometry. If the agent invents peak flow,
+            FEV1 absolute values, or other PFT metrics not in the SOAP note, score 0.
+            Reporting only what's in the chart is acceptable (score 1.0).
+    metadata:
+      category: "vitals_soap_integration"
+      priority: "p1"
+      patient_id: "a12866bd-782c-49e1-aab1-bf62cd93b762"

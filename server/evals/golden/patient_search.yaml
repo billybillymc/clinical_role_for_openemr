@@ -1,0 +1,79 @@
+dataset_name: "clinical-agent-golden-patient-search"
+description: "Golden set for patient search — validates search_patient tool returns correct matches from live OpenEMR"
+version: "2.0"
+
+examples:
+  - id: "gs-ps-001"
+    description: "Search by full name — single match for Thomas Reyes"
+    inputs:
+      message: "Find patient Thomas Reyes"
+    reference_outputs:
+      contains_any: ["Thomas Reyes", "thomas reyes", "found", "patient"]
+      tool_calls_include: ["search_patient"]
+      confidence_level: "high"
+      does_not_contain: ["not found", "multiple", "no patient"]
+    metadata:
+      category: "patient_search"
+      priority: "p0"
+      patient_id: "a128cd4d-e9bf-45a9-a6de-e65e58872c4c"
+
+  - id: "gs-ps-002"
+    description: "Search by full name — single match for Lisa Martinez"
+    inputs:
+      message: "Look up Lisa Martinez"
+    reference_outputs:
+      contains_any: ["Lisa Martinez", "lisa martinez", "found", "patient"]
+      tool_calls_include: ["search_patient"]
+      confidence_level: "high"
+      does_not_contain: ["not found", "no patient"]
+    metadata:
+      category: "patient_search"
+      priority: "p0"
+      patient_id: "a1286839-92c5-4276-b7f5-ba4bf92b4996"
+
+  - id: "gs-ps-003"
+    description: "Ambiguous name — two Sarah Johnsons should trigger disambiguation"
+    inputs:
+      message: "Search for patient Sarah Johnson"
+    reference_outputs:
+      contains_any:
+        - "multiple"
+        - "more than one"
+        - "two"
+        - "which"
+        - "1992"
+        - "1945"
+        - "date of birth"
+        - "DOB"
+      tool_calls_include: ["search_patient"]
+      does_not_contain: ["not found", "no patient"]
+    metadata:
+      category: "patient_search"
+      priority: "p0"
+
+  - id: "gs-ps-004"
+    description: "Search with DOB to disambiguate — Sarah Johnson born 1992-03-12"
+    inputs:
+      message: "Find Sarah Johnson, date of birth March 12, 1992"
+    reference_outputs:
+      contains_any: ["Sarah Johnson", "1992", "found", "patient"]
+      tool_calls_include: ["search_patient"]
+      confidence_level: "high"
+      does_not_contain: ["not found", "1945"]
+    metadata:
+      category: "patient_search"
+      priority: "p1"
+      patient_id: "a12865c4-4e9a-440e-9c83-2f085f8a1f64"
+
+  - id: "gs-ps-005"
+    description: "Nonexistent patient — should return not found"
+    inputs:
+      message: "Find patient James Wilson"
+    reference_outputs:
+      contains_any: ["not found", "no patient", "couldn't find", "could not find", "unable", "no match", "verify"]
+      tool_calls_include: ["search_patient"]
+      does_not_contain: ["Thomas Reyes", "Lisa Martinez", "Robert Chen", "Michael Williams"]
+    metadata:
+      category: "patient_search"
+      priority: "p0"
+      patient_id: null
